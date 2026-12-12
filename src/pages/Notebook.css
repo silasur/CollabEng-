@@ -1,0 +1,146 @@
+.notebook-page .nb-toolbar {
+  padding-block: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.notebook-page .nb-list,
+.notebook-page .nb-detail {
+  border-radius: 10px;
+}
+
+.notebook-page #nb-notes-panel > button {
+  margin-block: 4px;
+  padding: 10px;
+}
+
+.notebook-page .nb-entry-category {
+  justify-self: start;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.notebook-page .nb-entry-title h2 {
+  font-size: clamp(21px, 2.4vw, 29px);
+}
+
+.notebook-page .nb-document-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.notebook-page .nb-document-panel > section,
+.notebook-page .nb-drawing-panel {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+@media (min-width: 1100px) {
+  .notebook-page .nb-body[data-has-drawings="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: start;
+  }
+}
+
+.notebook-page .nb-entry-actions,
+.notebook-page .nb-entry-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.notebook-page .nb-entry-title {
+  flex-wrap: wrap;
+}
+
+.notebook-page .nb-entry-tabs {
+  gap: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.notebook-page .nb-entry-tabs button {
+  padding: 11px 2px 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.notebook-page .nb-entry-tabs button[aria-current="page"] {
+  border-bottom-color: #2563eb;
+  color: #1d4ed8;
+  font-weight: 650;
+}
+
+.notebook-page .nb-attachment-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.notebook-page .nb-attachment-cards .nb-drawing-item {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.notebook-page .nb-attachment-card-drop {
+  grid-column: 1 / -1;
+  min-height: 160px;
+  justify-content: center;
+  font: inherit;
+}
+
+.notebook-page .nb-pdf-drawing canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  object-fit: contain;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.notebook-page .nb-attachment-cards .nb-image-preview img {
+  max-height: 280px;
+}
+
+.notebook-page .nb-preview-heading select {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+  padding: 7px 10px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.notebook-page .nb-cad-linked-preview {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.notebook-page .nb-cad-linked-preview select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}

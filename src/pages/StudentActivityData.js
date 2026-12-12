@@ -1,9 +1,6 @@
-export const project = {
-  id: 'robot',
-  name: 'Autonomous Delivery Robot',
-  courseCode: 'MIE346',
-  term: 'Fall 2026',
-}
+import { defaultProject } from '../components/WorkspaceData'
+
+export const project = defaultProject
 
 export const periods = [
   { value: 'today', label: 'Today' },

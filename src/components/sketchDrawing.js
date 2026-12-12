@@ -3,15 +3,17 @@ export const sketchHeight = 600
 
 export function drawSketch(canvas, shapes, background = false) {
   const ctx = canvas.getContext('2d')
-  ctx.clearRect(0, 0, sketchWidth, sketchHeight)
+  const { width: canvasWidth, height: canvasHeight } = canvas
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight)
   if (background) {
     // Render eraser strokes on a transparent layer, then put white behind it.
     const layer = document.createElement('canvas')
-    layer.width = sketchWidth
-    layer.height = sketchHeight
+    layer.width = canvasWidth
+    layer.height = canvasHeight
     drawSketch(layer, shapes)
     ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, sketchWidth, sketchHeight)
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight)
+    if (background !== true) ctx.drawImage(background, 0, 0)
     ctx.drawImage(layer, 0, 0)
     return
   }

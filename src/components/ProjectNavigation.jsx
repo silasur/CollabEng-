@@ -14,6 +14,7 @@ const navigation = [
   { label: 'Notebook', icon: notebookIcon, path: '/notebook' },
   { label: 'Files', icon: filesIcon, path: '/files' },
   { label: 'Messages', icon: messagesIcon, path: '/messages' },
+  { label: 'Peer Evaluation', icon: tasksIcon, path: '/peer-evaluation' },
   { label: 'AI Assistant', icon: assistantIcon, path: '/ai-assistant' },
 ]
 

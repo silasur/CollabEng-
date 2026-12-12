@@ -5,6 +5,7 @@ import fileDot from '../assets/dashboard/activity-file.svg'
 import updateDot from '../assets/dashboard/activity-update.svg'
 
 const activityTypes = {
+  'shared-document-added': { label: 'Document linked', to: '/files', icon: fileDot },
   'file-uploaded': { label: 'File uploaded', to: '/files', icon: fileDot },
   'note-created': { label: 'Shared note created', to: '/notebook', icon: updateDot },
   'note-updated': { label: 'Shared note updated', to: '/notebook', icon: updateDot },

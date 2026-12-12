@@ -9,15 +9,18 @@ import CourseProjects from './pages/CourseProjects'
 import Profile from './pages/Profile'
 import Dashboard from './pages/Dashboard'
 import StudentContributions from './pages/StudentContributions'
+import PeerEvaluation from './pages/PeerEvaluation'
 import StudentActivity from './pages/StudentActivity'
 import Brainstorm from './pages/Brainstorm'
 import Tasks from './pages/Tasks'
 import Files from './pages/Files.jsx'
+import TeamReport from './components/TeamReport'
 import Messages from './pages/Messages.jsx'
 import Notebook from './pages/Notebook.jsx'
 import AppHeader from './components/AppHeader'
 import { AssistantProvider, AssistantWorkspace } from './components/Assistant'
 import './App.css'
+import './pages/Notebook.css'
 
 function App() {
   return (
@@ -34,9 +37,11 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/student-contributions" element={<StudentContributions />} />
         <Route path="/student-contributions/:studentId/activity" element={<StudentActivity />} />
+        <Route path="/peer-evaluation" element={<PeerEvaluation />} />
         <Route path="/brainstorm" element={<Brainstorm />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/files" element={<Files />} />
+        <Route path="/files/team-report/:reportId?" element={<TeamReport />} />
         <Route path="/messages" element={<Messages />} />
         <Route path="/notebook" element={<Notebook />} />
 

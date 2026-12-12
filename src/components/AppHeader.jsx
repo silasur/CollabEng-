@@ -4,7 +4,7 @@ import ProfileMenu from './ProfileMenu'
 import ProjectNavigation from './ProjectNavigation'
 
 const workspacePathKey = 'collabeng.lastWorkspacePath'
-const workspacePathPattern = /^\/(?:dashboard|brainstorm|tasks|notebook|files|messages|ai-assistant|student-contributions)(?:[/?#]|$)/
+const workspacePathPattern = /^\/(?:dashboard|brainstorm|tasks|notebook|files|messages|ai-assistant|student-contributions|peer-evaluation)(?:[/?#]|$)/
 
 function readWorkspacePath() {
   try {

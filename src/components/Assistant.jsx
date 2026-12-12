@@ -160,7 +160,7 @@ function AssistantSession({ children, storageKey, showLauncher }) {
 
 export function AssistantProvider({ children }) {
   const location = useLocation()
-  const showLauncher = /^\/(?:dashboard|brainstorm|tasks|notebook|files|messages|ai-assistant|student-contributions)(?:\/|$)/.test(location.pathname)
+  const showLauncher = /^\/(?:dashboard|brainstorm|tasks|notebook|files|messages|ai-assistant|student-contributions|peer-evaluation)(?:\/|$)/.test(location.pathname)
   const student = sessionStorage.getItem('currentStudentId')
   const storageKey = student ? `collabeng.assistant.${student}` : null
   return <AssistantSession key={storageKey ?? 'guest'} storageKey={storageKey} showLauncher={showLauncher}>{children}</AssistantSession>

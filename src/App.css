@@ -3599,6 +3599,68 @@ a.cd-details:hover {
   text-align: left;
 }
 
+.fl-deliverable-link {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.fl-deliverable-link:hover {
+  background: #edf4ff;
+}
+
+.fl-deliverable-link .fl-link-badge {
+  font-size: 17px;
+}
+
+.fl-link-details {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.fl-link-details strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fl-link-details small {
+  color: #526681;
+  font-size: 12px;
+}
+
+.fl-upload-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fl-add-document {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #cbd9ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #2457dc;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fl-add-document:hover {
+  background: #eff6ff;
+}
+
 .files-page .fl-deliverable-item > .fl-deliverable-remove {
   display: grid;
   flex: 0 0 32px;
@@ -3616,7 +3678,8 @@ a.cd-details:hover {
   background: #edf4ff;
 }
 
-.files-page .fl-deliverable-item > button:focus-visible {
+.files-page .fl-deliverable-item > :is(button, a):focus-visible,
+.fl-add-document:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
@@ -3740,6 +3803,15 @@ a.cd-details:hover {
 .notebook-page .nb-image-preview > p { padding: 12px; font-size: 13px; }
 .notebook-page .nb-image-preview > a:focus-visible { outline: 2px solid #2563eb; outline-offset: -3px; }
 .notebook-page .nb-image-gallery-compact img { max-height: 180px; }
+.notebook-page .nb-printout-preview { grid-column: 1 / -1; }
+.notebook-page .nb-printout-preview img {
+  width: min(100%, 1050px);
+  max-height: none;
+  margin-inline: auto;
+}
+.notebook-page .nb-printout-preview figcaption > button { margin-inline-start: 12px; }
+.notebook-page .nb-attachments .nb-pdf-attachment { flex-wrap: wrap; }
+
 .notebook-page .nb-attachment-help { display: block; margin-top: 8px; color: #64748b; font-size: 12px; }
 /* Reserve room for the floating AI button beside the notebook actions. */
 .notebook-page .nb-editor-actions {
@@ -3786,7 +3858,7 @@ a.cd-details:hover {
 .notebook-page .nb-tool-dialog::backdrop { background: rgb(15 23 42 / 40%); }
 .notebook-page .nb-tool-heading,
 .notebook-page .nb-tool-footer,
-.notebook-page .nb-cad-controls {
+:is(.notebook-page, .fl-preview-dialog) .nb-cad-controls {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3844,16 +3916,298 @@ a.cd-details:hover {
   cursor: crosshair;
   touch-action: none;
 }
+.notebook-page .nb-inline-printout {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin-block: 8px;
+  padding: clamp(10px, 2vw, 20px);
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  background: #f3f6fa;
+}
+
+.notebook-page .nb-inline-printout .nb-sketch-canvas {
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(23 43 70 / 8%);
+}
+.notebook-page .nb-sketch-canvas[hidden] { display: none; }
+.notebook-page .nb-sketch-canvas[data-printout="true"] {
+  width: 100%;
+  aspect-ratio: auto;
+}
 .notebook-page .nb-tool-help { font-size: 12px; color: #64748b; margin: 10px 0; }
 .notebook-page .nb-tool-footer { justify-content: flex-end; margin-top: 16px; }
-.notebook-page .nb-cad-controls p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
-.notebook-page .nb-cad-stage { position: relative; height: clamp(280px, 55dvh, 580px); border: 1px solid #dbe3ef; border-radius: 10px; overflow: hidden; margin-top: 12px; }
-.notebook-page .nb-cad-canvas { width: 100%; height: 100%; }
-.notebook-page .nb-cad-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.notebook-page .nb-cad-status { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; margin: 0; padding: 24px; background: #f8fafc; text-align: center; }
+:is(.notebook-page, .fl-preview-dialog) .nb-cad-controls p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+:is(.notebook-page, .fl-preview-dialog) .nb-cad-stage { position: relative; height: clamp(280px, 55dvh, 580px); border: 1px solid #dbe3ef; border-radius: 10px; overflow: hidden; margin-top: 12px; }
+:is(.notebook-page, .fl-preview-dialog) .nb-cad-canvas { width: 100%; height: 100%; }
+:is(.notebook-page, .fl-preview-dialog) .nb-cad-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+:is(.notebook-page, .fl-preview-dialog) .nb-cad-status { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; margin: 0; padding: 24px; background: #f8fafc; text-align: center; }
 .notebook-page .nb-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 640px) {
   .notebook-page .nb-tool-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 12px; }
   .notebook-page .nb-attachments li { flex-wrap: wrap; }
   .notebook-page .nb-attachments li > span { flex-basis: 100%; }
+}
+.pe-content {
+  max-width: 1080px;
+  margin: 0 auto;
+  color: #111827;
+}
+
+.pe-form h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.pe-form p {
+  margin: 6px 0 0;
+  color: #475569;
+  font-size: 14px;
+}
+
+.pe-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.pe-controls label,
+.pe-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pe-progress progress {
+  width: 100%;
+  accent-color: #4f46e5;
+}
+
+.pe-form {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+}
+
+.pe-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pe-people button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: white;
+  color: #334155;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pe-people button:hover,
+.pe-people button[aria-pressed='true'] {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.pe-done {
+  color: #047857;
+}
+
+.pe-form {
+  padding: 16px;
+}
+
+.pe-form h2 {
+  font-size: 18px;
+}
+
+.pe-responses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.pe-field {
+  grid-template-rows: 1fr auto;
+}
+
+.pe-content textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #111827;
+  font: inherit;
+  font-weight: 400;
+}
+
+.pe-content textarea {
+  resize: vertical;
+}
+
+.pe-save {
+  margin-top: 16px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #4338ca;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pe-status:empty {
+  margin: 0;
+}
+
+.pe-status {
+  color: #047857;
+  font-size: 14px;
+}
+
+@media (max-width: 680px) {
+  .pe-responses {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}
+
+.pe-table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.pe-table {
+  width: 100%;
+  min-width: 400px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pe-table thead {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.pe-table th {
+  padding: 8px;
+}
+
+.pe-table th:first-child {
+  width: 40%;
+  text-align: left;
+}
+
+.pe-table tbody th,
+.pe-table td {
+  border-top: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.pe-table tbody th {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pe-table td {
+  padding: 0;
+}
+
+.pe-rating {
+  display: grid;
+  justify-items: center;
+  padding: 8px 6px;
+  color: #334155;
+  text-align: center;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.pe-rating:hover,
+.pe-rating:has(input:checked) {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.pe-rating input {
+  margin: 0;
+  accent-color: #4338ca;
+}
+
+.pe-guide {
+  margin-top: 12px;
+  color: #475569;
+  font-size: 13px;
+}
+
+.pe-guide summary {
+  width: fit-content;
+  color: #3730a3;
+  cursor: pointer;
+}
+
+.pe-guide dt {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.pe-guide dd {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+}
+
+.files-page .fl-row-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.files-page .fl-preview-dialog {
+  width: min(920px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+
+.files-page .fl-preview-dialog h2 {
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+
+.fl-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 66dvh;
+  margin-inline: auto;
+  object-fit: contain;
+}
+
+.fl-preview-image[hidden] { display: none; }
+
+.fl-preview-pdf {
+  display: block;
+  width: 100%;
+  height: 65dvh;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+}
+
+.fl-preview-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }

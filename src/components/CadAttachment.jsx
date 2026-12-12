@@ -1,8 +1,8 @@
 import { lazy, Suspense, useId, useRef, useState } from 'react'
+import { filePreviewKind } from './filePreviewKind'
 import { useWorkspace } from './WorkspaceData'
 
 const CadPreview = lazy(() => import('./CadPreview'))
-const previewPattern = /\.(step|stp|iges|igs|stl|obj)$/i
 
 export default function CadAttachment({ attachment }) {
   const { files } = useWorkspace()
@@ -12,7 +12,7 @@ export default function CadAttachment({ attachment }) {
   const dialog = useRef(null)
   const headingId = useId()
   const [open, setOpen] = useState(false)
-  if (!file || !previewPattern.test(file.name)) return null
+  if (!file || filePreviewKind(file) !== 'cad') return null
 
   return (
     <>

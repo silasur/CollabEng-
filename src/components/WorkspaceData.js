@@ -1,6 +1,28 @@
 import { createContext, useContext } from 'react'
 
+export const defaultProject = {
+  id: 'robot',
+  name: 'Autonomous Delivery Robot',
+  courseCode: 'MIE346',
+  term: 'Fall 2026',
+  teamMembers: [{ id: 'demo-teammate', name: 'Jamie Chen (example)' }],
+  evaluationRounds: [{ id: 'demo-check-in', label: 'Team check-in', active: true }],
+}
+
 export const WorkspaceContext = createContext(null)
+export function sharedDocumentsKey(project, studentId) {
+  return JSON.stringify(['collabeng.sharedDocuments', project.id, project.teamId ?? null, studentId])
+}
+
+export function readSharedDocuments(key) {
+  try {
+    const documents = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+    return Array.isArray(documents) ? documents.filter(({ url }) => typeof url === 'string' && url.length > 0) : []
+  } catch {
+    return []
+  }
+}
+
 const tasksStorageKey = 'collabeng.projectTasks'
 
 export function useWorkspace() {
@@ -29,7 +51,7 @@ const dueDatePattern = /^\d{4}-\d{2}-\d{2}$/
 
 // Replace this data source with the project-scoped dashboard response when the API is available.
 export function useDashboardData() {
-  const { sharedFiles, entries, activities, studentId } = useWorkspace()
+  const { sharedFiles, entries, activities, studentId, project } = useWorkspace()
   const myOpenTasks = studentId
     ? readTasks().filter((task) => task?.assigneeId === studentId
       && typeof task.title === 'string' && task.status !== 'Done')
@@ -44,7 +66,14 @@ export function useDashboardData() {
   const sharedIds = new Set(sharedEntries.map(({ id }) => id))
   const filesById = new Map(sharedFiles.map((file) => [file.id, file]))
 
-  const recentActivity = activities.flatMap((activity) => {
+  const documentActivity = project ? readSharedDocuments(sharedDocumentsKey(project, studentId)).map((document) => ({
+    id: `shared-document-added:${document.id}`,
+    kind: 'shared-document-added',
+    actorName: document.addedBy,
+    title: document.name,
+    occurredAt: document.addedAt,
+  })) : []
+  const recentActivity = [...activities, ...documentActivity].flatMap((activity) => {
     if (activity.kind.startsWith('note-') && !sharedIds.has(activity.targetId)) return []
     if (activity.kind === 'file-uploaded') {
       const file = filesById.get(activity.targetId)

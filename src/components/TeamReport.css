@@ -1,0 +1,119 @@
+.files-page .fl-report-page {
+  max-width: 980px;
+}
+
+.fl-report-back {
+  width: fit-content;
+  margin-bottom: 12px;
+  color: #1d4ed8;
+}
+
+.fl-report-file {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.fl-report-file:hover {
+  text-decoration: underline;
+}
+
+.fl-report-toolbar button,
+.fl-report-footer button {
+  padding: 7px 10px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #172b46;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fl-report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 14px 8px;
+}
+
+.fl-report-toolbar button[aria-pressed="true"] {
+  border-color: #2563eb;
+  background: #eef4ff;
+  color: #1d4ed8;
+}
+
+.fl-report-content .tiptap {
+  box-sizing: border-box;
+  min-height: 52dvh;
+  background: #fff;
+  padding: 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.fl-report-content .tiptap > * + * { margin-top: 10px; }
+.fl-report-content .tiptap ul { padding-inline-start: 24px; }
+.fl-report-content .tiptap img { max-width: 100%; height: auto; }
+
+.fl-report-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  color: #526681;
+  font-size: 13px;
+}
+
+.fl-report-footer,
+.fl-report-footer > div {
+  flex-wrap: wrap;
+}
+
+.fl-report-footer > div {
+  display: flex;
+  gap: 8px;
+}
+
+.fl-report-content [data-resize-container][data-node="image"] {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.fl-report-content [data-resize-wrapper] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fl-report-content [data-resize-wrapper] img {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+  cursor: grab;
+}
+
+.fl-report-content [data-resize-handle] {
+  box-sizing: border-box;
+  z-index: 1;
+  touch-action: none;
+  user-select: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #2563eb;
+  border-radius: 3px;
+  background: #fff;
+  opacity: 0;
+}
+
+.fl-report-content [data-resize-container]:is(:hover, .ProseMirror-selectednode, [data-resize-state="true"]) [data-resize-handle] {
+  opacity: 1;
+}
+
+.fl-report-content [data-resize-handle]:is([data-resize-handle="top-left"], [data-resize-handle="bottom-right"]) {
+  cursor: nwse-resize;
+}
+
+.fl-report-content [data-resize-handle]:is([data-resize-handle="top-right"], [data-resize-handle="bottom-left"]) {
+  cursor: nesw-resize;
+}

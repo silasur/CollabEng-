@@ -84,7 +84,7 @@ function prepareModel(model) {
 }
 
 export async function loadCadModel(file, signal) {
-  if (file.size > 25 * 1024 * 1024) throw new Error('Preview supports files up to 25 MB. Download larger files to open them in your CAD application.')
+  if (file.size > 100 * 1024 * 1024) throw new Error('Preview supports files up to 100 MB. Download larger files to open them in your CAD application.')
   const extension = file.name.split('.').pop().toLowerCase()
   let model = new THREE.Group()
   try {

@@ -26,13 +26,22 @@ function downloadAttachment(file, name = file.name) {
 }
 
 const cadExtensions = ['step', 'stp', 'stl', 'dwg', 'dxf', 'sldprt', 'sldasm', 'ipt', 'iam', 'f3d', '3dm', 'iges', 'igs', 'obj']
-const attachmentAccept = ['application/pdf', '.pdf', 'image/*', ...cadExtensions.map((extension) => `.${extension}`)].join(',')
+const designExtensions = [...cadExtensions, 'cad', 'kicad_sch', 'kicad_pcb']
+const attachmentAccept = ['application/pdf', '.pdf', 'image/*', ...designExtensions.map((extension) => `.${extension}`)].join(',')
+
+function isNotebookPdf(file) {
+  return Boolean(file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)))
+}
 
 function isNotebookImage(file) {
   return Boolean(file && (file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(file.name)))
 }
 
-function NotebookImage({ file, name }) {
+function isPrintout(file) {
+  return Boolean(file && (file.notebookPrintout || / [–-] annotated\.png$/i.test(file.name)))
+}
+
+function NotebookImage({ file, name, children }) {
   const image = useRef(null)
   const link = useRef(null)
   const [failed, setFailed] = useState(false)
@@ -51,29 +60,35 @@ function NotebookImage({ file, name }) {
   }, [file])
 
   return (
-    <figure className="nb-image-preview">
+    <figure className={`nb-image-preview${isPrintout(file) ? ' nb-printout-preview' : ''}`}>
       <a ref={link} target="_blank" rel="noopener noreferrer" hidden={failed}
-        aria-label={`Open full-size image: ${name}`}>
+        aria-label={`Open full-size image for viewing or printing: ${name} (opens in a new tab)`}>
         <img ref={image} alt={name} onError={() => setFailed(true)} />
       </a>
       {failed && <p role="status">Image preview unavailable. You can download the original file below.</p>}
-      <figcaption>{name}{!failed && <small>Click image to view full size</small>}</figcaption>
+      <figcaption>{name}{children || (!failed && !isPrintout(file) && <small>Open image to view full size or print</small>)}</figcaption>
     </figure>
   )
 }
 
-function AttachmentImages({ attachments = [], compact = false }) {
+function AttachmentImages({ attachments = [], compact = false, onReplace }) {
   const { files } = useWorkspace()
   const previews = attachments.flatMap((attachment, index) => {
     const record = attachment.fileId ? files.find(({ id }) => id === attachment.fileId) : null
     const file = attachment.fileId ? record?.file : attachment
     return isNotebookImage(file)
-      ? [{ key: attachment.fileId ?? index, file, name: record?.name ?? attachment.name }] : []
+      ? [{ key: attachment.fileId ?? index, file, index, name: record?.name ?? attachment.name }] : []
   })
   if (!previews.length) return null
   return (
     <div className={`nb-image-gallery${compact ? ' nb-image-gallery-compact' : ''}`} aria-label="Attached images">
-      {previews.map(({ key, file, name }) => <NotebookImage key={key} file={file} name={name} />)}
+      {previews.map(({ key, file, name, index }) => (
+        <NotebookImage key={key} file={file} name={name}>
+          {onReplace && isPrintout(file) && (
+            <SketchEditor key={file.lastModified} printoutFile={file} onAdd={(image) => onReplace(index, image)} />
+          )}
+        </NotebookImage>
+      ))}
     </div>
   )
 }
@@ -98,62 +113,173 @@ function readRecords(key) {
   }
 }
 
-function EntryBody({ entry }) {
-  const { files } = useWorkspace()
+function PdfDrawingPreview({ file, name }) {
+  const container = useRef(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const host = container.current
+    let active = true
+    let task
+    async function load() {
+      try {
+        const { openPdfPrintout, renderPdfPrintout } = await import('../components/pdfPrintout')
+        if (!active) return
+        task = await openPdfPrintout(file)
+        if (!active) {
+          await task.destroy()
+          return
+        }
+        const pdf = await task.promise
+        const canvas = await renderPdfPrintout(pdf, 1)
+        if (!active) return
+        canvas.setAttribute('role', 'img')
+        canvas.setAttribute('aria-label', `First page of ${name}`)
+        host.append(canvas)
+      } catch {
+        if (active) setFailed(true)
+      }
+    }
+    void load()
+    return () => {
+      active = false
+      host.replaceChildren()
+      void task?.destroy().catch(() => {})
+    }
+  }, [file, name])
+
   return (
-    <div className="nb-body">
-      <p>{entry.summary}</p>
-      {entry.sections?.map(({ id, text }) => (
-        <section key={id}>
-          <h3>{noteSections.find((option) => option.id === id)?.title ?? id}</h3>
-          <p>{text}</p>
-        </section>
-      ))}
+    <div className="nb-pdf-drawing">
+      <div ref={container} />
+      {failed && <p>PDF preview unavailable.</p>}
+    </div>
+  )
+}
+
+function EntryAttachments({ attachments = [], featured = false, previewFileId, onPreviewChange, linkedPreviews, onLinkPreview, onBrowse, onDropFiles }) {
+  const { files } = useWorkspace()
+  const drawings = attachments.map((attachment, index) => {
+    const record = attachment.fileId ? files.find(({ id }) => id === attachment.fileId) : null
+    return {
+      key: attachment.fileId ?? index,
+      attachment,
+      file: attachment.fileId ? record?.file : attachment,
+      name: record?.name ?? attachment.name,
+    }
+  })
+  const thumbnails = drawings.filter(({ file }) => isNotebookImage(file) || isNotebookPdf(file))
+  const first = thumbnails.find(({ file }) => isPrintout(file)) ?? thumbnails[0] ?? drawings[0]
+  const active = drawings.find(({ attachment }) => previewFileId && attachment.fileId === previewFileId) ?? first
+  const visible = featured && active ? [active] : drawings
+
+  return (
+    <section className="nb-drawing-panel" aria-label={featured ? 'Attachment preview' : 'Attachments'}>
+      {featured && (
+        <div className="nb-preview-heading">
+          <h3>Attachment Preview</h3>
+          {onPreviewChange && drawings.length > 1 && (
+            <select aria-label="Choose attachment to preview"
+              value={active?.attachment.fileId ?? ''}
+              onChange={(event) => onPreviewChange(event.target.value)}>
+              {drawings.map(({ key, attachment, name }) => (
+                <option key={key} value={attachment.fileId}>{name}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      <div className={featured ? undefined : 'nb-attachment-cards'}>
+        {visible.map(({ key, attachment, file, name }) => {
+          const fileId = attachment.fileId
+          const isDesignFile = Boolean(file && designExtensions.includes(file.name.split('.').pop().toLowerCase()))
+          const linked = isDesignFile && thumbnails.find(
+            ({ attachment: candidate }) => candidate.fileId === linkedPreviews?.[fileId],
+          )
+          const preview = linked?.file ?? file
+          const previewName = linked?.name ?? name
+
+          return (
+            <div className="nb-drawing-item" key={key}>
+              {isNotebookImage(preview) && <NotebookImage file={preview} name={previewName} />}
+              {isNotebookPdf(preview) && <PdfDrawingPreview key={linked?.key ?? key} file={preview} name={previewName} />}
+              {linked && <p className="nb-attachment-help">Preview linked to {linked.name}</p>}
+              <button className="nb-text-button" type="button" disabled={!file}
+                onClick={() => downloadAttachment(file, name)}>
+                {isNotebookImage(file) ? 'Download image' : name}{!file && ' (file unavailable)'}
+              </button>
+              <CadAttachment attachment={attachment} />
+              {isDesignFile && fileId && onLinkPreview && (
+                <label className="nb-cad-linked-preview">
+                  Linked preview
+                  <select aria-label={`Linked preview for ${name}`} value={linked?.attachment.fileId ?? ''}
+                    disabled={!thumbnails.length}
+                    onChange={(event) => onLinkPreview(fileId, event.target.value)}>
+                    <option value="">No linked preview</option>
+                    {thumbnails.filter(({ attachment }) => attachment.fileId).map(({ attachment, name }) => (
+                      <option key={attachment.fileId} value={attachment.fileId}>{name}</option>
+                    ))}
+                  </select>
+                  {!thumbnails.length && <small>Add a PDF or image to this note to link a preview.</small>}
+                </label>
+              )}
+            </div>
+          )
+        })}
+        {onBrowse && (
+          <button className="nb-drop nb-attachment-card-drop" type="button" onClick={onBrowse}
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault()
+              onDropFiles(Array.from(event.dataTransfer.files))
+            }}>
+            <img src={uploadIcon} alt="" />
+            <span><strong>Drop files here or browse</strong><small>PDFs, images and design files</small></span>
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function EntryBody({ entry, onPreviewChange }) {
+  return (
+    <div className="nb-body" data-has-drawings={Boolean(entry.attachments?.length)}>
+      <div className="nb-document-panel">
+        <p>{entry.summary}</p>
+        {entry.sections?.map(({ id, text }) => (
+          <section key={id}>
+            <h3>{noteSections.find((option) => option.id === id)?.title ?? id}</h3>
+            <p>{text}</p>
+          </section>
+        ))}
+        {(entry.evidence || entry.sources) && (
+          <section>
+            <h3>Basis / Evidence</h3>
+            {entry.evidence && <p>{entry.evidence}</p>}
+            {entry.sources && <small>Sources · {entry.sources}</small>}
+          </section>
+        )}
+        {entry.impact.length > 0 && (
+          <section>
+            <h3>Impact</h3>
+            <ul>{entry.impact.map((line, index) => <li key={index}>{line}</li>)}</ul>
+          </section>
+        )}
+        {entry.status && <section><h3>Status</h3><p>{entry.status}</p></section>}
+        {entry.related.length > 0 && (
+          <section>
+            <h3>Related Work</h3>
+            <ul className="nb-related">
+              {entry.related.map((line, index) => (
+                <li key={index}><span><img src={relatedIcon} alt="" /></span>{line}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
       {entry.attachments?.length > 0 && (
-        <section>
-          <h3>Sketches & Attachments</h3>
-          <AttachmentImages attachments={entry.attachments} />
-          <ul>
-            {entry.attachments.map((attachment, index) => {
-              const record = attachment.fileId ? files.find(({ id }) => id === attachment.fileId) : null
-              const file = attachment.fileId ? record?.file : attachment
-              const name = record?.name ?? attachment.name
-              return (
-                <li key={attachment.fileId ?? index}>
-                  <button className="nb-text-button" type="button" disabled={!file}
-                    onClick={() => downloadAttachment(file, name)}>
-                    {name}{!file && ' (file unavailable)'}
-                  </button>
-                  <CadAttachment attachment={attachment} />
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-      {(entry.evidence || entry.sources) && (
-        <section>
-          <h3>Basis / Evidence</h3>
-          {entry.evidence && <p>{entry.evidence}</p>}
-          {entry.sources && <small>Sources · {entry.sources}</small>}
-        </section>
-      )}
-      {entry.impact.length > 0 && (
-        <section>
-          <h3>Impact</h3>
-          <ul>{entry.impact.map((line, index) => <li key={index}>{line}</li>)}</ul>
-        </section>
-      )}
-      {entry.status && <section><h3>Status</h3><p>{entry.status}</p></section>}
-      {entry.related.length > 0 && (
-        <section>
-          <h3>Related Work</h3>
-          <ul className="nb-related">
-            {entry.related.map((line, index) => (
-              <li key={index}><span><img src={relatedIcon} alt="" /></span>{line}</li>
-            ))}
-          </ul>
-        </section>
+        <EntryAttachments attachments={entry.attachments} featured
+          previewFileId={entry.previewFileId} onPreviewChange={onPreviewChange} linkedPreviews={entry.linkedPreviews} />
       )}
     </div>
   )
@@ -179,7 +305,8 @@ export default function Notebook() {
   const [selectedId, setSelectedId] = useState(null)
   const [editing, setEditing] = useState(null)
   const [editorOpen, setEditorOpen] = useState(false)
-  const [showHistory, setShowHistory] = useState(false)
+  const [entryTab, setEntryTab] = useState('document')
+  const attachmentInput = useRef(null)
   const [error, setError] = useState('')
   const [visibility, setVisibility] = useState('Shared')
   const [attachments, setAttachments] = useState([])
@@ -228,11 +355,27 @@ export default function Notebook() {
     const selectedFiles = Array.from(files)
     if (selectedFiles.length === 0) return
     const accepted = selectedFiles.filter((file) =>
-      isNotebookImage(file) || file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-        || cadExtensions.includes(file.name.split('.').pop().toLowerCase()),
+      isNotebookImage(file) || isNotebookPdf(file)
+        || designExtensions.includes(file.name.split('.').pop().toLowerCase()),
     )
-    setAttachmentError(accepted.length < selectedFiles.length ? 'Attach an image, PDF or supported CAD file.' : '')
+    setAttachmentError(accepted.length < selectedFiles.length ? 'Attach an image, PDF, or supported design file.' : '')
     setAttachments((previous) => [...previous, ...accepted])
+  }
+
+  function addToSelectedNote(picked) {
+    if (!selected || !picked.length) return
+    openEditor(selected)
+    addAttachments(picked)
+  }
+
+  function linkAttachmentPreview(sourceId, targetId) {
+    setEntries((previous) => previous.map((entry) => {
+      if (entry.id !== selected.id) return entry
+      const linkedPreviews = { ...entry.linkedPreviews }
+      if (targetId) linkedPreviews[sourceId] = targetId
+      else delete linkedPreviews[sourceId]
+      return { ...entry, linkedPreviews }
+    }))
   }
 
   function saveEntry(event) {
@@ -248,11 +391,19 @@ export default function Notebook() {
     const author = getStudentName()
     const now = new Date().toISOString()
     const entryId = editing?.id ?? crypto.randomUUID()
+    const savedAttachments = registerFiles(attachments, { kind: 'notebook', id: entryId })
+    const previewFileId = savedAttachments.find(({ fileId }) => fileId === editing?.previewFileId)?.fileId
+    const attachmentIds = new Set(savedAttachments.map(({ fileId }) => fileId))
+    const linkedPreviews = Object.fromEntries(Object.entries(editing?.linkedPreviews ?? {}).filter(
+      ([source, target]) => attachmentIds.has(source) && attachmentIds.has(target),
+    ))
     const entry = {
       id: entryId,
       scope: visibility,
       category: editing?.category ?? 'Note',
-      attachments: registerFiles(attachments, { kind: 'notebook', id: entryId }),
+      attachments: savedAttachments,
+      previewFileId,
+      linkedPreviews,
       title: text('title'),
       summary: text('summary'),
       sections: sections.map((section) => ({ ...section, text: section.text.trim() }))
@@ -294,7 +445,7 @@ export default function Notebook() {
     }
     setScope(entry.scope)
     setSelectedId(entry.id)
-    setShowHistory(false)
+    setEntryTab('document')
     setQuery('')
     setEditorOpen(false)
   }
@@ -317,7 +468,7 @@ export default function Notebook() {
     })
     setScope('Shared')
     setSelectedId(note.id)
-    setShowHistory(false)
+    setEntryTab('document')
     setQuery('')
   }
 
@@ -331,7 +482,7 @@ export default function Notebook() {
               <button key={name} type="button" aria-pressed={scope === name} disabled={editorOpen} onClick={() => {
                 setScope(name)
                 setSelectedId(null)
-                setShowHistory(false)
+                setEntryTab('document')
               }}>
                 <img src={icon} alt="" />{name}
               </button>
@@ -343,7 +494,7 @@ export default function Notebook() {
               <input type="search" aria-label="Search entries" placeholder="Search entries…"
                 value={query} disabled={editorOpen} onChange={(event) => {
                   setQuery(event.target.value)
-                  setShowHistory(false)
+                  setEntryTab('document')
                 }} />
             </label>
             <button className="nb-primary" type="button" disabled={editorOpen} onClick={() => openEditor()}>
@@ -367,10 +518,11 @@ export default function Notebook() {
               {visible.map((entry) => (
                 <button key={entry.id} type="button" aria-pressed={!editorOpen && selected?.id === entry.id} disabled={editorOpen} onClick={() => {
                   setSelectedId(entry.id)
-                  setShowHistory(false)
+                  setEntryTab('document')
                 }}>
                   <time dateTime={entry.createdAt}>{dateLabel(entry.createdAt)}</time>
                   <strong>{entry.title}</strong>
+                  <span className="nb-entry-category">{entry.category}</span>
                   <span>{displayStudentName(entry.author, entry.authorId)}{search && ` · ${entry.scope}`}</span>
                 </button>
               ))}
@@ -447,6 +599,31 @@ export default function Notebook() {
                     <label className="nb-drop-label" htmlFor="nb-attachment-input">Sketches & Attachments</label>
                     <SketchEditor onAdd={(file) => setAttachments((previous) => [...previous, file])} />
                   </div>
+                  <AttachmentImages attachments={attachments} compact onReplace={(index, image) => {
+                    setAttachments((previous) => previous.map((item, position) => position === index ? image : item))
+                  }} />
+                  {attachments.length > 0 && (
+                    <ul>
+                      {attachments.map((attachment, index) => {
+                        const record = attachment.fileId ? files.find(({ id }) => id === attachment.fileId) : null
+                        const file = attachment.fileId ? record?.file : attachment
+                        const name = record?.name ?? attachment.name
+                        return (
+                          <li key={index} className={isNotebookPdf(file) ? 'nb-pdf-attachment' : undefined}>
+                            <span>{name}</span>
+                            {isNotebookPdf(file) && (
+                              <SketchEditor pdfFile={file} onAdd={(image) => setAttachments((previous) => [...previous, image])} />
+                            )}
+                            <CadAttachment attachment={attachment} />
+                            <button className="nb-text-button" type="button" aria-label={`Remove ${name}`}
+                              onClick={() => setAttachments((previous) => previous.filter((_, item) => item !== index))}>
+                              Remove
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
                   <label className="nb-drop"
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={(event) => {
@@ -454,30 +631,15 @@ export default function Notebook() {
                       addAttachments(event.dataTransfer.files)
                     }}>
                     <img src={uploadIcon} alt="" />
-                    <span><strong>Drop images, PDFs or CAD files here</strong><small>or click to browse from your computer</small></span>
+                    <span><strong>Drop sketches, PDFs or design files here</strong><small>or click to browse from your computer</small></span>
                     <input id="nb-attachment-input" type="file" multiple accept={attachmentAccept}
                       onChange={(event) => {
                         addAttachments(event.currentTarget.files)
                         event.currentTarget.value = ''
                       }} />
                   </label>
-                  <small className="nb-attachment-help">Images appear inside your note. STEP, IGES, STL and OBJ files can be opened with Preview 3D.</small>
+                  <small className="nb-attachment-help">Insert a PDF printout to mark up a drawing or schematic inside your note. STEP, IGES, STL and OBJ support 3D preview.</small>
                   {attachmentError && <p role="alert">{attachmentError}</p>}
-                  <AttachmentImages attachments={attachments} compact />
-                  {attachments.length > 0 && (
-                    <ul>
-                      {attachments.map((file, index) => (
-                        <li key={index}>
-                          <span>{files.find(({ id }) => id === file.fileId)?.name ?? file.name}</span>
-                          <CadAttachment attachment={file} />
-                          <button className="nb-text-button" type="button" aria-label={`Remove ${file.name}`}
-                            onClick={() => setAttachments((previous) => previous.filter((_, item) => item !== index))}>
-                            Remove
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
 
                 <fieldset className="nb-visibility">
@@ -507,17 +669,20 @@ export default function Notebook() {
                   </div>
                   <div className="nb-entry-title">
                     <h2>{selected.title}</h2>
-                    <button className="nb-secondary" type="button" onClick={() => openEditor(selected)}>Edit</button>
+                    <div className="nb-entry-actions">
+                      <button className="nb-secondary" type="button" onClick={() => attachmentInput.current.click()}>Add attachment</button>
+                      <input ref={attachmentInput} type="file" hidden multiple accept={attachmentAccept}
+                        onChange={(event) => {
+                          const picked = Array.from(event.currentTarget.files)
+                          event.currentTarget.value = ''
+                          addToSelectedNote(picked)
+                        }} />
+                      <button className="nb-secondary" type="button" onClick={() => openEditor(selected)}>Edit</button>
+                    </div>
                   </div>
                   <p>Created by <strong>{displayStudentName(selected.author, selected.authorId)}</strong> · {dateLabel(selected.createdAt)}
                     {selected.editedBy && <> · Edited by <strong>{displayStudentName(selected.editedBy, selected.editedById)}</strong> · {dateLabel(selected.updatedAt)}</>}
                   </p>
-                  {selected.history.length > 0 && (
-                    <button className="nb-text-button" type="button" aria-expanded={showHistory}
-                      onClick={() => setShowHistory(!showHistory)}>
-                      {showHistory ? 'Hide previous versions' : 'View previous versions'}
-                    </button>
-                  )}
                   {selected.scope === 'Personal' && (
                     <div className="nb-publish-action">
                       <button className="nb-primary" type="button" onClick={() => publishNote(selected)}>
@@ -526,9 +691,30 @@ export default function Notebook() {
                     </div>
                   )}
                 </header>
-                <EntryBody entry={selected} />
-                {showHistory && (
+                <nav className="nb-entry-tabs" aria-label="Notebook entry views">
+                  {[
+                    ['document', 'Document'],
+                    ['attachments', `Attachments${selected.attachments?.length ? ` · ${selected.attachments.length}` : ''}`],
+                    ['history', 'Revision history'],
+                  ].map(([id, label]) => (
+                    <button key={id} type="button" aria-current={entryTab === id ? 'page' : undefined}
+                      onClick={() => setEntryTab(id)}>{label}</button>
+                  ))}
+                </nav>
+                {entryTab === 'document' && (
+                  <EntryBody entry={selected} onPreviewChange={(fileId) => {
+                    setEntries((previous) => previous.map((entry) => (
+                      entry.id === selected.id ? { ...entry, previewFileId: fileId } : entry
+                    )))
+                  }} />
+                )}
+                {entryTab === 'attachments' && (
+                  <EntryAttachments attachments={selected.attachments} linkedPreviews={selected.linkedPreviews}
+                    onLinkPreview={linkAttachmentPreview} onBrowse={() => attachmentInput.current.click()} onDropFiles={addToSelectedNote} />
+                )}
+                {entryTab === 'history' && (
                   <section className="nb-history" aria-label="Previous versions">
+                    {selected.history.length === 0 && <p className="nb-muted">No previous versions yet.</p>}
                     {selected.history.map((version) => (
                       <details key={version.version}>
                         <summary><img src={timelineIcon} alt="" /> V{version.version} · {dateLabel(version.updatedAt)} · {version.title}</summary>

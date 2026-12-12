@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { WorkspaceContext } from './WorkspaceData'
+import { defaultProject, WorkspaceContext } from './WorkspaceData'
 import { getStudentName } from './studentIdentity'
 
-function WorkspaceSession({ children, studentId }) {
+function WorkspaceSession({ children, studentId, project }) {
   const [files, setFiles] = useState([])
   const [messages, setMessages] = useState([])
   // File identity prevents duplicate uploads when the same attachment is saved again.
@@ -65,20 +65,20 @@ function WorkspaceSession({ children, studentId }) {
 
   return (
     <WorkspaceContext.Provider value={{
-      studentId, files, setFiles, entries, setEntries, messages, setMessages, registerFiles, activities, recordActivity, removeActivity,
+      studentId, project, files, setFiles, entries, setEntries, messages, setMessages, registerFiles, activities, recordActivity, removeActivity,
     }}>
       {children}
     </WorkspaceContext.Provider>
   )
 }
 
-export default function WorkspaceProvider({ children }) {
+export default function WorkspaceProvider({ children, project = defaultProject }) {
   // Navigation updates the provider after sign-in and sign-out.
   useLocation()
   const studentId = sessionStorage.getItem('currentStudentId')
 
   return (
-    <WorkspaceSession key={studentId ?? 'guest'} studentId={studentId}>
+    <WorkspaceSession key={studentId ?? 'guest'} studentId={studentId} project={project}>
       {children}
     </WorkspaceSession>
   )
